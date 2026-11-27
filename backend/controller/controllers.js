@@ -1,5 +1,6 @@
 import Income from "../model/incomeModel.js";
 import Expense from "../model/expenseModel.js";
+import Loan from "../model/loanModel.js";
 import EUser from "../model/authUser.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -109,6 +110,106 @@ export const deleteExpense = async (req, res) => {
   }
 };
 
+// ─── Loans ─────────────────────────────────────────────────
+
+export const createLoan = async (req, res) => {
+  try {
+    const { person, amount, date, expectedReturnDate, purpose, notes } = req.body;
+    if (!person || !amount || !date || !expectedReturnDate) {
+      return res.status(400).json({ message: "Person, amount, dates, and expected return date are required" });
+    }
+
+    const loanAmount = Number(amount);
+    if (!Number.isFinite(loanAmount) || loanAmount <= 0) {
+      return res.status(400).json({ message: "Amount must be greater than zero" });
+    }
+    if ([date, expectedReturnDate].some((value) => Number.isNaN(new Date(value).getTime()))) {
+      return res.status(400).json({ message: "Enter valid loan dates" });
+    }
+
+    const loan = await Loan.create({
+      userId: req.user.id,
+      person,
+      amount: loanAmount,
+      date,
+      expectedReturnDate,
+      purpose,
+      notes,
+    });
+    res.status(201).json(loan);
+  } catch (error) {
+    res.status(500).json({ errorMessage: error.message });
+  }
+};
+
+export const getAllLoans = async (req, res) => {
+  try {
+    const loans = await Loan.find({ userId: req.user.id }).sort({ date: -1 });
+    res.status(200).json(loans);
+  } catch (error) {
+    res.status(500).json({ errorMessage: error.message });
+  }
+};
+
+export const recordLoanRepayment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const repayment = Number(req.body.amount);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid loan ID" });
+    }
+    if (!Number.isFinite(repayment) || repayment <= 0) {
+      return res.status(400).json({ message: "Repayment must be greater than zero" });
+    }
+
+    const loan = await Loan.findOneAndUpdate(
+      {
+        _id: id,
+        userId: req.user.id,
+        $expr: {
+          $lte: [
+            { $add: [{ $ifNull: ["$repaidAmount", 0] }, repayment] },
+            "$amount",
+          ],
+        },
+      },
+      { $inc: { repaidAmount: repayment } },
+      { new: true, runValidators: true }
+    );
+    if (!loan) {
+      const exists = await Loan.exists({ _id: id, userId: req.user.id });
+      if (!exists) {
+        return res.status(404).json({ message: "Loan not found" });
+      }
+      return res.status(400).json({ message: "Repayment cannot exceed the remaining amount" });
+    }
+
+    res.status(200).json(loan);
+  } catch (error) {
+    res.status(500).json({ errorMessage: error.message });
+  }
+};
+
+export const deleteLoan = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid loan ID" });
+    }
+    const loan = await Loan.findOne({ _id: id, userId: req.user.id });
+    if (!loan) {
+      return res.status(404).json({ message: "Loan not found" });
+    }
+    if (loan.repaidAmount > 0) {
+      return res.status(400).json({ message: "A loan with repayments cannot be deleted" });
+    }
+    await loan.deleteOne();
+    res.status(200).json({ message: "Loan deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ errorMessage: error.message });
+  }
+};
+
 // ─── Balance ───────────────────────────────────────────────
 
 export const balance = async (req, res) => {
@@ -123,12 +224,31 @@ export const balance = async (req, res) => {
       { $match: { userId } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]);
+    const loanResult = await Loan.aggregate([
+      { $match: { userId } },
+      {
+        $group: {
+          _id: null,
+          totalLent: { $sum: "$amount" },
+          totalRepaid: { $sum: "$repaidAmount" },
+        },
+      },
+    ]);
 
     const totalIncome = incomeResult.length > 0 ? incomeResult[0].total : 0;
     const totalExpense = expenseResult.length > 0 ? expenseResult[0].total : 0;
-    const bal = totalIncome - totalExpense;
+    const totalLent = loanResult.length > 0 ? loanResult[0].totalLent : 0;
+    const totalRepaid = loanResult.length > 0 ? loanResult[0].totalRepaid : 0;
+    const amountOwed = totalLent - totalRepaid;
+    const cashBalance = totalIncome - totalExpense - totalLent + totalRepaid;
 
-    res.status(200).json({ balance: bal });
+    res.status(200).json({
+      balance: cashBalance,
+      cashBalance,
+      balanceIncludingLoans: cashBalance + amountOwed,
+      totalLent,
+      amountOwed,
+    });
   } catch (error) {
     res.status(500).json({ errorMessage: error.message });
   }

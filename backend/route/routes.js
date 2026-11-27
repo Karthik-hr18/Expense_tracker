@@ -1,5 +1,5 @@
 import express from "express";
-import { balance, createExpense, createIncome, deleteExpense, deleteIncome, getAllExpense, getAllIncome, getAverageMonthlyExpense, getAverageMonthlyIncome, getHighestExpense, getLastTransaction, getMonthlyComparison, getMonthlyExpense, getMonthlyIncome, getRecent5Expenses, getTotalExpense, getTotalIncome, userLogin, userRegister } from "../controller/controllers.js";
+import { balance, createExpense, createIncome, createLoan, deleteExpense, deleteIncome, deleteLoan, getAllExpense, getAllIncome, getAllLoans, getAverageMonthlyExpense, getAverageMonthlyIncome, getHighestExpense, getLastTransaction, getMonthlyComparison, getMonthlyExpense, getMonthlyIncome, getRecent5Expenses, getTotalExpense, getTotalIncome, recordLoanRepayment, userLogin, userRegister } from "../controller/controllers.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 
 const route = express.Router();
@@ -13,6 +13,10 @@ route.post("/income", authMiddleware, createIncome);
 route.post("/expense", authMiddleware, createExpense);
 route.get("/incomes", authMiddleware, getAllIncome);
 route.get("/expenses", authMiddleware, getAllExpense);
+route.post("/loans", authMiddleware, createLoan);
+route.get("/loans", authMiddleware, getAllLoans);
+route.post("/loans/:id/repay", authMiddleware, recordLoanRepayment);
+route.delete("/loans/:id", authMiddleware, deleteLoan);
 route.delete("/delete/income/:id", authMiddleware, deleteIncome);
 route.delete("/delete/expense/:id", authMiddleware, deleteExpense);
 route.get("/getTotalIncome", authMiddleware, getTotalIncome);

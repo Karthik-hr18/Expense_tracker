@@ -1,7 +1,11 @@
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: "https://expense-tracker-j7wu.onrender.com/api",
+    baseURL: process.env.REACT_APP_API_URL || (
+        process.env.NODE_ENV === "development"
+            ? "http://localhost:8000/api"
+            : "https://expense-tracker-j7wu.onrender.com/api"
+    ),
 });
 
 // Automatically attach the JWT token to every request

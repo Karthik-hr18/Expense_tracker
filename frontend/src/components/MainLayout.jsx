@@ -49,6 +49,7 @@ const MainLayout = ({ children }) => {
     { label: "Analytics", icon: "fa-chart-pie", path: "/Analytics" },
     { label: "Expenses", icon: "fa-receipt", path: "/Expenses" },
     { label: "Incomes", icon: "fa-wallet", path: "/Incomes" },
+    { label: "Loans", icon: "fa-hand-holding-dollar", path: "/Loans" },
   ];
 
   return (
@@ -89,6 +90,10 @@ const MainLayout = ({ children }) => {
           <Link to="/AddIncome" className={`nav-item ${location.pathname === "/AddIncome" ? "active" : ""}`}>
             <i className="fa-solid fa-circle-plus" style={{ color: 'var(--color-success)' }}></i>
             <span>Add Income</span>
+          </Link>
+          <Link to="/AddLoan" className={`nav-item ${location.pathname === "/AddLoan" ? "active" : ""}`}>
+            <i className="fa-solid fa-hand-holding-dollar" style={{ color: 'var(--color-warning)' }}></i>
+            <span>Add Loan</span>
           </Link>
         </nav>
 

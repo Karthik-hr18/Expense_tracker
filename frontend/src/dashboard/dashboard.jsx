@@ -29,6 +29,7 @@ const Dashboard = () => {
   const [allExpenses, setAllExpenses] = useState([]);
   const [totalIncome, setTotalIncome] = useState(0);
   const [balance, setBalance] = useState(0);
+  const [balanceIncludingLoans, setBalanceIncludingLoans] = useState(0);
   const [highestExpense, sethighestExpense] = useState(0);
   const [lastExpense, setLastExpense] = useState(0);
   const [avgExpense, setavgExpense] = useState(0);
@@ -64,6 +65,7 @@ const Dashboard = () => {
         setTotalExpense(totalExpRes.data.totalExpense);
         setTotalIncome(totalIncRes.data.totalIncome);
         setBalance(balRes.data.balance);
+        setBalanceIncludingLoans(balRes.data.balanceIncludingLoans);
         sethighestExpense(highRes.data.highestExpense);
         setLastExpense(lastRes.data.lastTransaction);
         setavgExpense(avgExpRes.data.avgExpense);
@@ -123,7 +125,8 @@ const Dashboard = () => {
 
       {/* Main Stats Grid */}
       <div className="summary-grid">
-        <SummaryCard title="Total Balance" amount={balance} color="primary" icon="fa-wallet" />
+        <SummaryCard title="Available Balance" amount={balance} color="primary" icon="fa-wallet" />
+        <SummaryCard title="Balance incl. loans" amount={balanceIncludingLoans} subtitle="Available + still owed" color="warning" icon="fa-hand-holding-dollar" />
         <SummaryCard title="Total Income" amount={totalIncome} color="success" icon="fa-arrow-trend-up" />
         <SummaryCard title="Total Expense" amount={totalExpense} color="danger" icon="fa-arrow-trend-down" />
         <SummaryCard title="Highest Expense" amount={highestExpense?.amount} subtitle={highestExpense?.name} color="warning" icon="fa-fire" />

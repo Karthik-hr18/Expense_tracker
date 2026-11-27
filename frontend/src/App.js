@@ -13,6 +13,8 @@ import Home from "./home/Home";
 import MainLayout from "./components/MainLayout";
 import Analytics from "./dashboard/analytics";
 import ComingSoon from "./comingSoon/ComingSoon";
+import AddLoan from "./addLoan/loan";
+import Loan from "./showLoan/showLoan";
 
 const route = createBrowserRouter([
   {
@@ -40,12 +42,20 @@ const route = createBrowserRouter([
     element: <MainLayout><Expense /></MainLayout>,
   },
   {
+    path: "/Loans",
+    element: <MainLayout><Loan /></MainLayout>,
+  },
+  {
     path: "/AddExpense",
     element: <AddExpense />,
   },
   {
     path: "/AddIncome",
     element: <AddIncome />,
+  },
+  {
+    path: "/AddLoan",
+    element: <AddLoan />,
   },
   {
     path: "/UserLogin",
